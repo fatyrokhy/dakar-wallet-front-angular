@@ -1,0 +1,59 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="bg-white rounded-2xl shadow border border-slate-100 p-6 space-y-5">
+  <h3 class="text-base font-bold text-slate-900">Nouveau virement</h3>
+
+  @if (erreur()) {
+    <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{{ erreur() }}</p>
+  }
+
+  <label class="block">
+    <span class="text-sm font-medium text-slate-700">Numéro de compte du bénéficiaire</span>
+    <input
+      type="text"
+      formControlName="numeroCompteDestinataire"
+      placeholder="DTW-xxxxxxxx"
+      class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+    />
+
+    @if (rechercheEnCours()) {
+      <span class="text-xs text-slate-400 mt-1 block">Recherche en cours...</span>
+    }
+
+    @if (nomBeneficiaire(); as nom) {
+      <span class="text-xs text-emerald-700 font-medium mt-1 block">✓ {{ nom }}</span>
+    }
+
+    @if (
+      !rechercheEnCours() &&
+      form.controls.numeroCompteDestinataire.touched &&
+      form.controls.numeroCompteDestinataire.errors?.['beneficiaireIntrouvable']
+    ) {
+      <span class="text-xs text-rose-600 mt-1 block">Aucun compte trouvé pour ce numéro</span>
+    }
+  </label>
+
+  <label class="block">
+    <span class="text-sm font-medium text-slate-700">Montant (FCFA)</span>
+    <input
+      type="number"
+      formControlName="montant"
+      min="1"
+      class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+    />
+    @if (form.controls.montant.touched && form.controls.montant.invalid) {
+      <span class="text-xs text-rose-600 mt-1 block">Montant invalide</span>
+    }
+  </label>
+
+  <label class="block">
+    <span class="text-sm font-medium text-slate-700">Motif (optionnel)</span>
+    <input type="text" formControlName="motif" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+  </label>
+
+  <button
+    type="submit"
+    [disabled]="enCours() || form.invalid"
+    class="w-full rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-colors"
+  >
+    {{ enCours() ? 'Envoi...' : 'Effectuer le virement' }}
+  </button>
+</form>

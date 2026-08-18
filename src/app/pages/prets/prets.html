@@ -1,0 +1,152 @@
+<div class="min-h-screen bg-slate-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-slate-400 uppercase tracking-wide font-medium">Dakar-Tech Wallet</p>
+        <h1 class="text-lg font-bold text-slate-900">Mes prêts</h1>
+      </div>
+      <a routerLink="/" class="text-sm font-medium text-emerald-700 hover:underline">← Retour au compte</a>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div>
+      <button
+        (click)="afficherFormulaireDemande.set(!afficherFormulaireDemande())"
+        class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2.5 text-sm transition-colors"
+      >
+        {{ afficherFormulaireDemande() ? 'Fermer' : '+ Nouvelle demande de prêt' }}
+      </button>
+    </div>
+
+    @if (afficherFormulaireDemande()) {
+      <form [formGroup]="form" (ngSubmit)="onSubmitDemande()" class="bg-white rounded-2xl shadow border border-slate-100 p-6 space-y-5">
+        <h3 class="text-base font-bold text-slate-900">Demande de prêt</h3>
+
+        @if (erreur()) {
+          <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{{ erreur() }}</p>
+        }
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Montant souhaité (FCFA)</span>
+          <input type="number" formControlName="montant" min="1000" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+          @if (form.controls.montant.touched && form.controls.montant.invalid) {
+            <span class="text-xs text-rose-600 mt-1 block">Montant minimum : 1000 FCFA</span>
+          }
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Motif</span>
+          <input type="text" formControlName="motif" placeholder="Achat de matériel, urgence médicale..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+          @if (form.controls.motif.touched && form.controls.motif.invalid) {
+            <span class="text-xs text-rose-600 mt-1 block">Le motif est obligatoire</span>
+          }
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Durée (mois)</span>
+          <input type="number" formControlName="dureeMois" min="1" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        </label>
+
+        <p class="text-sm text-slate-500">
+          Mensualité estimée : <span class="font-mono font-semibold text-slate-800">{{ mensualiteEstimee | number: '1.0-2' }} FCFA</span>
+        </p>
+
+        <button type="submit" [disabled]="enCours() || form.invalid" class="w-full rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-colors">
+          {{ enCours() ? 'Envoi...' : 'Envoyer la demande' }}
+        </button>
+      </form>
+    }
+
+    <section>
+      <h2 class="text-base font-bold text-slate-900 mb-4">Historique de mes prêts</h2>
+
+      @if (chargement()) {
+        <p class="text-sm text-slate-400">Chargement...</p>
+      } @else if (prets().length === 0) {
+        <p class="text-sm text-slate-400">Vous n'avez encore aucune demande de prêt.</p>
+      } @else {
+        <div class="space-y-4">
+          @for (pret of prets(); track pret.id) {
+            <div class="bg-white rounded-2xl shadow border border-slate-100 p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">{{ pret.motif }}</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Demandé le {{ pret.dateDemande | date: 'dd/MM/yyyy' }}</p>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full" [class]="classesStatut(pret.statut)">
+                  {{ pret.statut }}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-4 mt-4 text-sm">
+                <div>
+                  <p class="text-xs text-slate-400">Montant</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.montant | number: '1.0-0' }} FCFA</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Mensualité</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.mensualite | number: '1.0-0' }} FCFA</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Restant dû</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.montantRestant | number: '1.0-0' }} FCFA</p>
+                </div>
+              </div>
+
+              @if (pret.statut === 'VALIDE') {
+                <button (click)="voirEcheances(pret)" class="mt-4 text-sm font-medium text-emerald-700 hover:underline">
+                  {{ pretSelectionneId() === pret.id ? 'Masquer les échéances' : 'Voir les échéances' }}
+                </button>
+
+                @if (pretSelectionneId() === pret.id) {
+                  <div class="mt-4 border-t border-slate-100 pt-4">
+                    @if (erreurRemboursement()) {
+                      <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mb-3">{{ erreurRemboursement() }}</p>
+                    }
+
+                    @if (chargementEcheances()) {
+                      <p class="text-sm text-slate-400">Chargement des échéances...</p>
+                    } @else {
+                      <ul class="space-y-2">
+                        @for (echeance of echeances(); track echeance.id) {
+                          <li class="flex items-center justify-between text-sm py-2 border-b border-slate-50 last:border-0">
+                            <div>
+                              <span class="font-medium text-slate-700">Échéance {{ echeance.numeroEcheance }}</span>
+                              <span class="text-xs text-slate-400 ml-2">{{ echeance.dateEcheance | date: 'dd/MM/yyyy' }}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                              <span class="font-mono text-slate-700">{{ echeance.montant | number: '1.0-0' }} FCFA</span>
+                              <span class="text-xs font-semibold px-2 py-0.5 rounded-full" [class]="classesEcheance(echeance.statut)">
+                                {{ echeance.statut }}
+                              </span>
+                              @if (echeance.statut !== 'PAYEE') {
+                                <button
+                                  (click)="payerEcheance(pret.id, echeance.id)"
+                                  class="text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg px-3 py-1.5"
+                                >
+                                  Payer
+                                </button>
+                              }
+                            </div>
+                          </li>
+                        }
+                      </ul>
+
+                      <button
+                        (click)="rembourserTotal(pret.id)"
+                        class="mt-4 w-full rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 text-sm transition-colors"
+                      >
+                        Rembourser le solde en une fois ({{ pret.montantRestant | number: '1.0-0' }} FCFA)
+                      </button>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </main>
+</div>

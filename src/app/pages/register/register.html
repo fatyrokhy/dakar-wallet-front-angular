@@ -1,0 +1,57 @@
+<div class="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-8">
+      <h1 class="text-2xl font-extrabold tracking-tight text-emerald-800">Dakar-Tech Wallet</h1>
+      <p class="text-sm text-slate-500 mt-1">Créez votre compte en quelques secondes.</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 space-y-5">
+      <h2 class="text-lg font-bold text-slate-900">Créer un compte</h2>
+
+      @if (erreur()) {
+        <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{{ erreur() }}</p>
+      }
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Nom</span>
+          <input type="text" formControlName="nom" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Prénom</span>
+          <input type="text" formControlName="prenom" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="text-sm font-medium text-slate-700">Email</span>
+        <input type="email" formControlName="email" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="text-xs text-rose-600 mt-1 block">Email invalide</span>
+        }
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-slate-700">Mot de passe</span>
+        <input type="password" formControlName="motDePasse" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        @if (form.controls.motDePasse.touched && form.controls.motDePasse.invalid) {
+          <span class="text-xs text-rose-600 mt-1 block">Minimum 6 caractères</span>
+        }
+      </label>
+
+      <button
+        type="submit"
+        [disabled]="enCours()"
+        class="w-full rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-colors"
+      >
+        {{ enCours() ? 'Création...' : 'Créer mon compte' }}
+      </button>
+
+      <p class="text-center text-sm text-slate-500">
+        Déjà un compte ?
+        <a routerLink="/login" class="text-emerald-700 font-medium hover:underline">Se connecter</a>
+      </p>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+<div class="min-h-screen bg-slate-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-slate-400 uppercase tracking-wide font-medium">Dakar-Tech Wallet</p>
+        <h1 class="text-lg font-bold text-slate-900">Bonjour {{ utilisateur()?.prenom }} 👋</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <a routerLink="/prets" class="text-sm font-medium text-emerald-700 hover:underline">Mes prêts</a>
+        <button (click)="deconnexion()" class="text-sm font-medium text-slate-500 hover:text-slate-800">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    @if (chargement()) {
+      <p class="text-sm text-slate-400">Chargement...</p>
+    } @else if (compte(); as c) {
+      <section class="bg-gradient-to-br from-emerald-800 to-emerald-700 rounded-2xl shadow-lg p-6 text-white">
+        <p class="text-xs uppercase tracking-wide text-emerald-200 font-mono">{{ c.numeroCompte }}</p>
+        <p class="text-4xl font-mono font-bold mt-2">{{ c.solde | number: '1.0-0' }} <span class="text-lg font-sans font-normal text-emerald-200">FCFA</span></p>
+        <span class="inline-block mt-4 text-xs font-semibold px-2.5 py-1 rounded-full" [class]="scoreClasses(c.scoreSolvabilite)">
+          Score : {{ c.scoreSolvabilite }}
+        </span>
+      </section>
+
+      <div>
+        <button
+          (click)="afficherFormulaireVirement.set(!afficherFormulaireVirement())"
+          class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2.5 text-sm transition-colors"
+        >
+          {{ afficherFormulaireVirement() ? 'Fermer' : '+ Nouveau virement' }}
+        </button>
+      </div>
+
+      @if (afficherFormulaireVirement()) {
+        <app-transaction-form (virementReussi)="onVirementReussi()" />
+      }
+
+      <section class="bg-white rounded-2xl shadow border border-slate-100 p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Historique des transactions</h2>
+
+        @if (transactions().length === 0) {
+          <p class="text-sm text-slate-400">Aucune transaction pour le moment.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100">
+            @for (t of transactions(); track t.id) {
+              <li class="py-3 flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-slate-900">{{ t.type }}</p>
+                  <p class="text-xs text-slate-400 font-mono">{{ t.autrePartie }} · {{ t.date | date: 'dd/MM/yyyy HH:mm' }}</p>
+                </div>
+                <span
+                  class="font-mono font-semibold text-sm"
+                  [class]="t.sens === 'SORTANT' ? 'text-rose-600' : 'text-emerald-700'"
+                >
+                  {{ t.sens === 'SORTANT' ? '-' : '+' }}{{ t.montant | number: '1.0-0' }} FCFA
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      <p class="text-sm text-rose-600">Impossible de charger votre compte.</p>
+    }
+  </main>
+</div>

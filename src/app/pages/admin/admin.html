@@ -1,0 +1,179 @@
+<div class="min-h-screen bg-slate-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-slate-400 uppercase tracking-wide font-medium">Dakar-Tech Wallet · Admin</p>
+        <h1 class="text-lg font-bold text-slate-900">Tableau de bord</h1>
+      </div>
+      <button (click)="deconnexion()" class="text-sm font-medium text-slate-500 hover:text-slate-800">Déconnexion</button>
+    </div>
+
+    <nav class="max-w-5xl mx-auto px-4 flex gap-6 border-t border-slate-100">
+      <button
+        (click)="changerOnglet('DASHBOARD')"
+        class="py-3 text-sm font-medium border-b-2 -mb-px transition-colors"
+        [class]="ongletActif() === 'DASHBOARD' ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      >
+        Vue d'ensemble
+      </button>
+      <button
+        (click)="changerOnglet('PRETS')"
+        class="py-3 text-sm font-medium border-b-2 -mb-px transition-colors"
+        [class]="ongletActif() === 'PRETS' ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      >
+        Prêts en attente
+        @if (pretsEnAttente().length > 0) {
+          <span class="ml-1 text-xs bg-amber-100 text-amber-800 rounded-full px-1.5 py-0.5">{{ pretsEnAttente().length }}</span>
+        }
+      </button>
+      <button
+        (click)="changerOnglet('UTILISATEURS')"
+        class="py-3 text-sm font-medium border-b-2 -mb-px transition-colors"
+        [class]="ongletActif() === 'UTILISATEURS' ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      >
+        Utilisateurs
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    @if (erreur()) {
+      <p class="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mb-6">{{ erreur() }}</p>
+    }
+
+    @if (ongletActif() === 'DASHBOARD') {
+      @if (dashboard(); as d) {
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl shadow border border-slate-100 p-6">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">Utilisateurs actifs</p>
+            <p class="text-3xl font-mono font-bold text-slate-900 mt-2">{{ d.nombreUtilisateursActifs }}</p>
+          </div>
+          <div class="bg-white rounded-2xl shadow border border-slate-100 p-6">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">Volume financier total</p>
+            <p class="text-3xl font-mono font-bold text-slate-900 mt-2">{{ d.volumeFinancierTotal | number: '1.0-0' }}</p>
+            <p class="text-xs text-slate-400 mt-1">FCFA</p>
+          </div>
+          <div class="bg-white rounded-2xl shadow border border-slate-100 p-6">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">Prêts en retard</p>
+            <p class="text-3xl font-mono font-bold" [class]="d.nombrePretsEnRetard > 0 ? 'text-rose-600' : 'text-slate-900'">
+              {{ d.nombrePretsEnRetard }}
+            </p>
+          </div>
+        </div>
+      } @else {
+        <p class="text-sm text-slate-400">Chargement du tableau de bord...</p>
+      }
+    }
+
+    @if (ongletActif() === 'PRETS') {
+      @if (chargement()) {
+        <p class="text-sm text-slate-400">Chargement...</p>
+      } @else if (pretsEnAttente().length === 0) {
+        <p class="text-sm text-slate-400">Aucune demande de prêt en attente.</p>
+      } @else {
+        <div class="space-y-4">
+          @for (pret of pretsEnAttente(); track pret.id) {
+            <div class="bg-white rounded-2xl shadow border border-slate-100 p-5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">{{ pret.clientNomComplet }}</p>
+                  <p class="text-xs text-slate-400 font-mono">{{ pret.clientNumeroCompte }}</p>
+                  <p class="text-sm text-slate-600 mt-2">{{ pret.motif }}</p>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full" [class]="scoreClasses(pret.clientScoreSolvabilite)">
+                  Score : {{ pret.clientScoreSolvabilite }}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-4 mt-4 text-sm">
+                <div>
+                  <p class="text-xs text-slate-400">Montant demandé</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.montant | number: '1.0-0' }} FCFA</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Durée</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.dureeMois }} mois</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Mensualité</p>
+                  <p class="font-mono font-semibold text-slate-800">{{ pret.mensualite | number: '1.0-0' }} FCFA</p>
+                </div>
+              </div>
+
+              <div class="flex gap-3 mt-4">
+                <button
+                  (click)="validerPret(pret.id)"
+                  [disabled]="actionEnCours() === pret.id"
+                  class="flex-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold py-2 text-sm transition-colors"
+                >
+                  Valider
+                </button>
+                <button
+                  (click)="rejeterPret(pret.id)"
+                  [disabled]="actionEnCours() === pret.id"
+                  class="flex-1 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold py-2 text-sm transition-colors"
+                >
+                  Rejeter
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (ongletActif() === 'UTILISATEURS') {
+      <div class="bg-white rounded-2xl shadow border border-slate-100 overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+            <tr>
+              <th class="text-left px-4 py-3 font-medium">Client</th>
+              <th class="text-left px-4 py-3 font-medium">Compte</th>
+              <th class="text-right px-4 py-3 font-medium">Solde</th>
+              <th class="text-left px-4 py-3 font-medium">Score</th>
+              <th class="text-left px-4 py-3 font-medium">Statut</th>
+              <th class="text-right px-4 py-3 font-medium">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (u of utilisateurs(); track u.id) {
+              <tr>
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-900">{{ u.prenom }} {{ u.nom }}</p>
+                  <p class="text-xs text-slate-400">{{ u.email }}</p>
+                </td>
+                <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ u.numeroCompte }}</td>
+                <td class="px-4 py-3 text-right font-mono text-slate-800">{{ u.solde | number: '1.0-0' }}</td>
+                <td class="px-4 py-3">
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full" [class]="scoreClasses(u.scoreSolvabilite)">
+                    {{ u.scoreSolvabilite }}
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  <span
+                    class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                    [class]="u.statut === 'ACTIF' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                  >
+                    {{ u.statut }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  @if (u.role !== 'ADMIN') {
+                    <button
+                      (click)="suspendreOuReactiver(u)"
+                      [disabled]="actionEnCours() === u.id"
+                      class="text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      [class]="u.statut === 'ACTIF' ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                    >
+                      {{ u.statut === 'ACTIF' ? 'Suspendre' : 'Réactiver' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </main>
+</div>
